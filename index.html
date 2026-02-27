@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Egg Hub v46: Secure Forensic</title>
+    <style>
+        :root {
+            --primary: #0f172a; --accent: #f59e0b; --success: #059669; --danger: #e11d48;
+            --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --resell: #7c3aed;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; color: #1e293b; line-height: 1.4; }
+        
+        #welcome-screen {
+            position: fixed; top:0; left:0; width:100%; height:100%; background: var(--primary);
+            z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white;
+        }
+        .role-btn { width: 220px; padding: 18px; margin: 10px; border-radius: 12px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; }
+
+        header { background: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); position: sticky; top:0; z-index:100;}
+        .app-content { padding: 12px; max-width: 500px; margin: 0 auto; padding-bottom: 140px; }
+        .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .section-title { font-size: 0.75rem; font-weight: 900; color: #64748b; text-transform: uppercase; margin-bottom: 10px; display: block; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+        .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; border-bottom: 1px solid #f8fafc; }
+        .input-box { width: 65px; padding: 8px; border: 1.5px solid var(--border); border-radius: 6px; text-align: center; font-weight: 700; }
+        
+        .audit-highlight { background: #f0fdf4; padding: 10px; border-radius: 8px; border: 1px solid #dcfce7; margin: 8px 0; }
+        .outlay-box { background: #fff7ed; padding: 10px; border-radius: 8px; border: 1px solid #ffedd5; margin-bottom: 12px; }
+        .asset-box { background: #fffbeb; padding: 10px; border-radius: 8px; border: 1px solid #fef3c7; }
+        .carry-over-box { background: #f1f5f9; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+        
+        .is-locked input { background: #f1f5f9; color: #94a3b8; pointer-events: none; }
+        .btn-sync { background: var(--success); color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .btn-logout { background: #fee2e2; color: var(--danger); border: none; padding: 5px 10px; border-radius: 4px; font-size: 10px; font-weight: 800; cursor: pointer; }
+
+        footer { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid var(--border); padding: 15px 0; text-align: center; font-size: 11px; z-index: 999; }
+        .hidden { display: none !important; }
+        .val-bold { font-weight: 800; }
+    </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2977/2977341.png">
+</head>
+<body>
+
+<div id="welcome-screen">
+    <h1 style="letter-spacing: 2px;">EGG HUB</h1>
+    <p style="opacity:0.6; margin-bottom:30px; font-size:12px;">SECURE FORENSIC AUDIT v46</p>
+    <button class="role-btn" style="background: white; color: var(--primary);" onclick="window.tryOwnerLogin()">👑 OWNER LOGIN</button>
+    <button class="role-btn" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid white;" onclick="window.selectRole('Reseller')">🤝 RESELLER LOGIN</button>
+</div>
+
+<header class="hidden" id="main-header">
+    <div>
+        <div style="font-weight: 900; font-size: 14px;">EGG HUB <span id="display-role" style="color:var(--accent)"></span></div>
+        <button class="btn-logout" onclick="window.logout()">Logout</button>
+    </div>
+    <button class="btn-sync" onclick="window.manualSave()">SYNC CLOUD ☁️</button>
+</header>
+
+<div class="app-content hidden" id="main-content">
+    <div id="day-selector" style="display: flex; gap: 4px; overflow-x: auto; margin-bottom: 15px;">
+        <script>["SUN","MON","TUE","WED","THU","FRI","SAT"].forEach((d,i)=>document.write(`<button onclick="window.setDay(${i})" id="bd_${i}" style="flex:1; padding:12px 0; border-radius:8px; border:1px solid #e2e8f0; background:white; font-weight:800; font-size:10px; cursor:pointer;">${d}</button>`))</script>
+    </div>
+
+    <div class="carry-over-box">
+        <span class="section-title">📋 Stock Brought Forward</span>
+        <div class="row"><span>Balut Carry-over</span> <span id="prev_bl" class="val-bold">0</span></div>
+        <div class="row"><span>Penoy Carry-over</span> <span id="prev_pl" class="val-bold">0</span></div>
+        <div class="row"><span>Chicharon Carry-over</span> <span id="prev_sl" class="val-bold">0</span></div>
+    </div>
+
+    <div class="card" id="input-card">
+        <span class="section-title">📦 New Inventory & Leftovers</span>
+        <div class="row"><span>Balut (New/Left)</span> <div style="display:flex;gap:4px"><input type="number" id="bb" class="input-box" oninput="window.sync()"> <input type="number" id="bl" class="input-box" oninput="window.sync()"></div></div>
+        <div class="row"><span>Penoy (New/Left)</span> <div style="display:flex;gap:4px"><input type="number" id="pb" class="input-box" oninput="window.sync()"> <input type="number" id="pl" class="input-box" oninput="window.sync()"></div></div>
+        <div class="row"><span>Chic (New/Left)</span> <div style="display:flex;gap:4px"><input type="number" id="sb" class="input-box" oninput="window.sync()"> <input type="number" id="sl" class="input-box" oninput="window.sync()"></div></div>
+        <div class="row" style="margin-top:10px"><span>Daily Operating Expense</span> <input type="number" id="ut" class="input-box" style="width:100px;" oninput="window.sync()"></div>
+    </div>
+
+    <div class="outlay-box">
+        <span class="section-title" style="color:#9a3412">💸 Total Expense for the Day</span>
+        <div class="row"><span>Purchase: New Balut</span> <span id="exp_b">₱ 0</span></div>
+        <div class="row"><span>Purchase: New Penoy</span> <span id="exp_p">₱ 0</span></div>
+        <div class="row"><span>Purchase: New Chic</span> <span id="exp_s">₱ 0</span></div>
+        <div class="row"><span>Misc: Operating Util</span> <span id="exp_ut">₱ 0</span></div>
+        <div class="row" style="border-top:1px solid #fed7aa; margin-top:5px; padding-top:5px;">
+            <strong>TOTAL DAILY OUTLAY</strong> <span id="total_outlay" style="color:var(--danger); font-weight:900;">₱ 0</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <span class="section-title">📊 Itemized Performance</span>
+        <div class="row"><span>Balut Sold (<b id="q_b">0</b>)</span> <span id="v_b">₱ 0</span></div>
+        <div class="row"><span>Penoy Sold (<b id="q_p">0</b>)</span> <span id="v_p">₱ 0</span></div>
+        <div class="row"><span>Chic Sold (<b id="q_s">0</b>)</span> <span id="v_s">₱ 0</span></div>
+        <div class="row" style="background:#f1f5f9; padding:8px; border-radius:4px; margin-top:5px;">
+            <strong>TOTAL GROSS SALES</strong> <span id="f_gross" style="color:var(--primary); font-weight:900;">₱ 0</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <span class="section-title">💰 Forensic Financial Report</span>
+        <div class="row"><span>Sold Stock Capital</span> <span id="f_sold_cap" class="val-bold">₱ 0</span></div>
+        <div class="row"><span>Operating Expenses</span> <span id="f_op_ex" style="color:var(--danger)">₱ 0</span></div>
+        <div class="audit-highlight">
+            <div class="row" style="border:none"><strong>NET PROFIT (70/30)</strong> <span id="f_net" style="color:var(--success); font-weight:900;">₱ 0</span></div>
+            <div class="row" style="font-size:11px; border:none; color:var(--resell)"><span>└ Seller 70%</span> <span id="f_sell_share">₱ 0</span></div>
+            <div class="row" style="font-size:11px; border:none; color:var(--accent)"><span>└ Owner 30%</span> <span id="f_own_share">₱ 0</span></div>
+        </div>
+        <div class="row" style="margin-top:10px; border-top:2px solid var(--primary); padding-top:10px;">
+            <strong>OWNER DUE</strong> <span id="f_total_due" style="color:var(--primary); font-weight:900; font-size:1.1rem">₱ 0</span>
+        </div>
+        <div class="row"><span>Remitted Cash</span> <input type="number" id="remit" class="input-box" style="width:110px;" oninput="window.sync()"></div>
+        <div class="row"><strong>SHORTAGE</strong> <span id="f_short" style="color:var(--danger); font-weight:900">₱ 0</span></div>
+    </div>
+
+    <div class="card">
+        <span class="section-title">🏦 Remaining Assets</span>
+        <div class="asset-box">
+            <div class="row" style="border:none"><span>Remaining Balut Value</span> <span id="a_b">₱ 0</span></div>
+            <div class="row" style="border:none"><span>Remaining Penoy Value</span> <span id="a_p">₱ 0</span></div>
+            <div class="row" style="border:none"><span>Remaining Chic Value</span> <span id="a_s">₱ 0</span></div>
+            <div class="row" style="border-top:1px solid #fde68a; padding-top:5px; margin-top:5px;"><strong>TOTAL ASSET VALUE</strong> <span id="a_total" class="val-bold">₱ 0</span></div>
+        </div>
+    </div>
+
+    <div id="owner-actions" class="hidden">
+        <button id="lock-btn" style="width:100%; padding:15px; border-radius:12px; border:none; color:white; font-weight:800; margin-top:10px;" onclick="window.toggleLock()"></button>
+    </div>
+</div>
+
+<footer class="hidden" id="main-footer">
+    <div>Last Update: <span id="last-user" style="font-weight:900;">---</span></div>
+    <div id="last-time">--/--/-- | --:--</div>
+</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyA6Ew2LPqOfQEU7hzG-Aj8qkqM9HDI6itE",
+        authDomain: "egg-hub-73c3d.firebaseapp.com",
+        projectId: "egg-hub-73c3d",
+        storageBucket: "egg-hub-73c3d.firebasestorage.app",
+        messagingSenderId: "409557864205",
+        appId: "1:409557864205:web:a03ebb5e04301865816a44"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.store = {};
+    window.currentUser = "";
+    window.activeDay = new Date().getDay();
+
+    window.tryOwnerLogin = () => {
+        const pin = prompt("Please enter Owner PIN:");
+        if(pin === "112520") {
+            window.selectRole('Owner');
+        } else {
+            alert("Incorrect PIN. Access Denied.");
+        }
+    };
+
+    window.selectRole = (role) => {
+        window.currentUser = role;
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('main-header').classList.remove('hidden');
+        document.getElementById('main-content').classList.remove('hidden');
+        document.getElementById('main-footer').classList.remove('hidden');
+        document.getElementById('display-role').innerText = `(${role.toUpperCase()})`;
+        if(role === 'Owner') document.getElementById('owner-actions').classList.remove('hidden');
+        else document.getElementById('owner-actions').classList.add('hidden');
+        window.loadData();
+    };
+
+    window.logout = () => { location.reload(); };
+
+    window.loadData = async () => {
+        const docSnap = await getDoc(doc(db, "eggData", "currentWeek"));
+        if (docSnap.exists()) {
+            window.store = docSnap.data();
+            if(window.store._metadata) updateStatusUI(window.store._metadata);
+            window.setDay(window.activeDay);
+        }
+    };
+
+    window.setDay = (i) => {
+        window.activeDay = i;
+        document.querySelectorAll('#day-selector button').forEach((b, idx) => {
+            b.style.background = (idx === i) ? '#0f172a' : 'white';
+            b.style.color = (idx === i) ? 'white' : '#64748b';
+        });
+        window.render();
+    };
+
+    window.sync = () => {
+        if(window.store[window.activeDay]?.locked) return;
+        if(!window.store[window.activeDay]) window.store[window.activeDay] = {};
+        ['bb','bl','pb','pl','sb','sl','ut','remit'].forEach(f => {
+            const el = document.getElementById(f);
+            if(el) window.store[window.activeDay][f] = el.value;
+        });
+        window.calc();
+    };
+
+    window.calc = () => {
+        const p = { cb: 18.5, sb: 30, cp: 8, sp: 15, cs: 11, ss: 20 };
+        const d = window.store[window.activeDay] || {};
+        const pI = (window.activeDay > 0) ? (window.store[window.activeDay-1] || {}) : {};
+
+        const pbl = parseFloat(pI.bl)||0, ppl = parseFloat(pI.pl)||0, psl = parseFloat(pI.sl)||0;
+        document.getElementById('prev_bl').innerText = pbl;
+        document.getElementById('prev_pl').innerText = ppl;
+        document.getElementById('prev_sl').innerText = psl;
+
+        const nB = parseFloat(d.bb)||0, nP = parseFloat(d.pb)||0, nS = parseFloat(d.sb)||0;
+        const lB = parseFloat(d.bl)||0, lP = parseFloat(d.pl)||0, lS = parseFloat(d.sl)||0;
+
+        const expB = nB * p.cb, expP = nP * p.cp, expS = nS * p.cs, ut = parseFloat(d.ut)||0;
+        document.getElementById('exp_b').innerText = "₱" + expB.toLocaleString();
+        document.getElementById('exp_p').innerText = "₱" + expP.toLocaleString();
+        document.getElementById('exp_s').innerText = "₱" + expS.toLocaleString();
+        document.getElementById('exp_ut').innerText = "₱" + ut.toLocaleString();
+        document.getElementById('total_outlay').innerText = "₱" + (expB + expP + expS + ut).toLocaleString();
+
+        const sB = Math.max(0, (pbl + nB) - lB);
+        const sP = Math.max(0, (ppl + nP) - lP);
+        const sS = Math.max(0, (psl + nS) - lS);
+        const vB = sB * p.sb, vP = sP * p.sp, vS = sS * p.ss, gross = vB + vP + vS;
+        
+        document.getElementById('q_b').innerText = sB; document.getElementById('v_b').innerText = "₱" + vB.toLocaleString();
+        document.getElementById('q_p').innerText = sP; document.getElementById('v_p').innerText = "₱" + vP.toLocaleString();
+        document.getElementById('q_s').innerText = sS; document.getElementById('v_s').innerText = "₱" + vS.toLocaleString();
+        document.getElementById('f_gross').innerText = "₱" + gross.toLocaleString();
+
+        const soldCap = (sB * p.cb) + (sP * p.cp) + (sS * p.cs);
+        const netProfit = Math.max(0, gross - soldCap - ut);
+        const totalDue = soldCap + (netProfit * 0.3) + ut;
+
+        document.getElementById('f_sold_cap').innerText = "₱" + Math.round(soldCap).toLocaleString();
+        document.getElementById('f_op_ex').innerText = "₱" + ut.toLocaleString();
+        document.getElementById('f_net').innerText = "₱" + Math.round(netProfit).toLocaleString();
+        document.getElementById('f_sell_share').innerText = "₱" + Math.round(netProfit * 0.7).toLocaleString();
+        document.getElementById('f_own_share').innerText = "₱" + Math.round(netProfit * 0.3).toLocaleString();
+        document.getElementById('f_total_due').innerText = "₱" + Math.round(totalDue).toLocaleString();
+        document.getElementById('f_short').innerText = "₱" + Math.max(0, Math.round(totalDue) - (parseFloat(d.remit)||0)).toLocaleString();
+
+        const aB = lB * p.cb, aP = lP * p.cp, aS = lS * p.cs;
+        document.getElementById('a_b').innerText = "₱" + Math.round(aB).toLocaleString();
+        document.getElementById('a_p').innerText = "₱" + Math.round(aP).toLocaleString();
+        document.getElementById('a_s').innerText = "₱" + Math.round(aS).toLocaleString();
+        document.getElementById('a_total').innerText = "₱" + Math.round(aB+aP+aS).toLocaleString();
+    };
+
+    window.toggleLock = () => {
+        window.store[window.activeDay].locked = !window.store[window.activeDay].locked;
+        window.manualSave();
+    };
+
+    window.manualSave = async () => {
+        const meta = { user: window.currentUser, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), date: new Date().toLocaleDateString() };
+        window.store._metadata = meta;
+        await setDoc(doc(db, "eggData", "currentWeek"), window.store);
+        updateStatusUI(meta);
+        window.render();
+        alert("Synced ✅");
+    };
+
+    window.render = () => {
+        const d = window.store[window.activeDay] || {};
+        const locked = d.locked || false;
+        document.getElementById('input-card').classList.toggle('is-locked', locked);
+        if(window.currentUser === 'Owner') {
+            const btn = document.getElementById('lock-btn');
+            btn.innerText = locked ? "🔓 UNLOCK FOR CHANGES" : "✅ VERIFY & LOCK DAY";
+            btn.style.background = locked ? "#e11d48" : "#0f172a";
+        }
+        ['bb','bl','pb','pl','sb','sl','ut','remit'].forEach(f => {
+            const el = document.getElementById(f);
+            if(el) { el.value = d[f] || ""; el.readOnly = locked; }
+        });
+        window.calc();
+    };
+
+    function updateStatusUI(meta) {
+        document.getElementById('last-user').innerText = meta.user;
+        document.getElementById('last-time').innerText = `${meta.date} | ${meta.time}`;
+    }
+</script>
+</body>
+</html>
