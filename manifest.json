@@ -1,6 +1,6 @@
 {
-  "name": "Egg Hub Forensic Audit",
-  "short_name": "Egg Hub",
+  "name": "Balut Hub Forensic Audit",
+  "short_name": "Balut Hub",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0f172a",
